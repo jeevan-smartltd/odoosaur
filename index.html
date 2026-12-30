@@ -36,6 +36,16 @@
   .card p { margin-top: 10px; }
   .keys { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 16px 0 20px; align-items: center; }
   .keys b { color: var(--red); }
+  .runners { border: 0; padding: 0; margin: 14px 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .runners legend { padding: 0; margin-bottom: 7px; font-weight: 700; color: var(--red); }
+  .runners label { position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: #fff; border: 3px solid #D8C9B4; border-radius: 8px; cursor: pointer; font-size: 14px; line-height: 1.25; }
+  .runners label:hover { border-color: var(--teal); }
+  .runners label:has(:checked) { border-color: var(--teal); background: #E3F4F2; }
+  .runners label:has(:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .runners input { position: absolute; opacity: 0; pointer-events: none; }
+  .runners .face { flex: none; width: 46px; height: 54px; display: flex; align-items: flex-end; justify-content: center; }
+  .runners canvas { position: static; inset: auto; width: auto; height: auto; }
+  .runners b { display: block; font-size: 17px; color: var(--purple); }
   .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
   .btn { border: 0; border-bottom: 4px solid #0003; border-radius: 8px; padding: 11px 20px; background: var(--red); color: #fff; }
   .btn.teal { background: var(--teal); }
@@ -59,26 +69,27 @@
   @media (max-width: 600px) {
     header { padding: 7px 10px; gap: 8px; } header h1, header b { font-size: 14px; }
     #hud { left: 10px; right: 10px; gap: 10px; flex-wrap: wrap; } #score { font-size: 27px; } #best { font-size: 13px; }
-    .card { padding: 0 16px 16px; } .card::before { margin: 0 -16px 14px; } .card h2 { font-size: 23px; } .big { font-size: 44px; }
+    .card { padding: 0 16px 16px; } .card::before { margin: 0 -16px 14px; } .card h2 { font-size: 23px; } .runners label { gap: 8px; padding: 6px 8px; font-size: 13px; } .big { font-size: 44px; }
   }
-  @media (max-height: 480px) { .card { width: min(700px, 100%); font-size: 14px; padding-bottom: 12px; } .btn { padding: 8px 18px; } .card h2 { font-size: 21px; } .card p { margin-top: 5px; } .card::before { height: 8px; margin-bottom: 10px; } .keys { margin: 8px 0 10px; gap: 2px 14px; } .row { margin-top: 10px; } #timer { margin: 8px 0; } #options { gap: 5px; } #options button { padding: 6px 12px; } }
+  @media (max-height: 480px) { .card { width: min(700px, 100%); font-size: 14px; padding-bottom: 12px; } .btn { padding: 8px 18px; } .card h2 { font-size: 21px; } .card p { margin-top: 5px; } .card::before { height: 8px; margin-bottom: 10px; } .keys { margin: 8px 0 10px; gap: 2px 14px; } .runners { margin: 8px 0 10px; } .runners legend { margin-bottom: 3px; } .runners { grid-template-columns: repeat(4, 1fr); } .runners label { padding: 2px 6px; gap: 6px; font-size: 12px; } .runners b { font-size: 15px; } .row { margin-top: 10px; } #timer { margin: 8px 0; } #options { gap: 5px; } #options button { padding: 6px 12px; } }
 </style>
 </head>
 <body>
 <header><h1>Odoo Rex: North Pole Run</h1><button id="soundBtn" type="button" aria-pressed="true">Sound on</button><button id="pauseBtn" type="button">Pause</button><b>SmartIT</b></header>
 <div id="stage">
-  <canvas id="c" aria-label="Odoo Rex running through the snow" role="img"></canvas>
+  <canvas id="c" aria-label="Your runner racing through the snow" role="img"></canvas>
   <div id="hud"><span id="score">0</span><span id="mult">x1</span><div id="modules"></div><span id="best"></span></div>
   <div id="pads"><button id="duckPad" type="button">Duck</button><button id="jumpPad" type="button">Jump</button></div>
 
   <div class="overlay" id="startView"><div class="card">
-    <h2>Run, Rex! Christmas go-live is tonight</h2>
+    <h2 id="startTitle"></h2>
+    <fieldset class="runners" id="runners"><legend>Choose your runner</legend></fieldset>
     <div class="keys">
       <b>Jump</b><span>Space or up arrow, or tap. Hold for a slightly higher jump.</span>
-      <b>Duck</b><span>Down arrow, or the Duck button on a phone.</span>
-      <b>Mince pies</b><span>Raise your multiplier, but Rex speeds up too.</span>
+      <b>Duck</b><span id="duckHelp"></span>
+      <b>Mince pies</b><span>Raise your multiplier, but you speed up too.</span>
       <b>Modules</b><span>Collect CRM, Inventory and Accounting for 300 bonus points.</span>
-      <b>Crash?</b><span>Answer one Odoo question in 10 seconds to keep running. Once per run.</span>
+      <b>Crash?</b><span id="crashHelp"></span>
     </div>
     <button class="btn" id="startBtn" type="button">Start running</button>
   </div></div>
@@ -92,7 +103,7 @@
   </div></div>
 
   <div class="overlay" id="pauseView" hidden><div class="card">
-    <h2>Mince pie break</h2><p>Rex is waiting for you.</p>
+    <h2>Mince pie break</h2><p id="pauseText"></p>
     <div class="row"><button class="btn" id="resumeBtn" type="button">Keep running</button></div>
   </div></div>
 
@@ -100,7 +111,7 @@
     <h2 id="overTitle"></h2>
     <p class="big" id="finalScore"></p>
     <p id="overText"></p>
-    <div class="row"><button class="btn" id="againBtn" type="button">Run again</button><button class="btn teal" id="copyBtn" type="button">Copy score for Teams</button></div>
+    <div class="row"><button class="btn" id="againBtn" type="button">Run again</button><button class="btn teal" id="changeBtn" type="button">Change runner</button><button class="btn teal" id="copyBtn" type="button">Copy score for Teams</button></div>
     <textarea id="shareText" rows="3" readonly hidden aria-label="Your score message"></textarea>
   </div></div>
 </div>
@@ -135,7 +146,6 @@ const QUESTIONS = [
   ['In Manufacturing, where is a work order carried out?', 'Work centre', 'Cost centre', 'Contact centre'],
   ['Which app turns leads into opportunities?', 'CRM', 'Inventory', 'Timesheets'],
 ];
-const QUESTION_SECONDS = 10;
 const NAMES = { excel: 'Legacy Excel Stack', tree: 'Christmas Tree', trees: 'A Pair of Christmas Trees', ticket: 'Friday 4:55 PM Urgent Ticket', deer: 'Rogue Reindeer' };
 const MODULES = [['CRM', '#D6453D'], ['INV', '#1E8F8A'], ['ACC', '#D98A1F']];
 /* ------------------------------------------------------------------------------------- */
@@ -147,7 +157,7 @@ const rand = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Mat
 const fmt = n => Math.floor(n).toLocaleString('en-GB');
 
 /* ---------- Pixel art ---------- */
-const PAL = { P: '#8A5A7E', D: '#5A3752', L: '#E9C9DD', R: '#E0303F', W: '#FFFFFF', E: '#1B1022', T: '#12A5A0', N: '#A8693A', B: '#6B3F1F', K: '#6B3F1F', C: '#D9A066', G: '#FFCB3D', O: '#E89B2D' };
+const PAL = { P: '#8A5A7E', D: '#5A3752', L: '#E9C9DD', R: '#E0303F', W: '#FFFFFF', E: '#1B1022', T: '#12A5A0', N: '#A8693A', B: '#6B3F1F', K: '#6B3F1F', C: '#D9A066', G: '#FFCB3D', O: '#E89B2D', Q: '#2C9FC4', q: '#1B6685', I: '#D3F1F5', V: '#2E9E4F', F: '#F08A3C', H: '#FFE9B8', J: '#DE9450', j: '#A35F2B', Y: '#F9E2BE', U: '#3F6FD8', M: '#E4719E', m: '#A8406B', Z: '#FFE3EC' };
 function sprite(w, h, paint, outline = '#fff') {
   const src = document.createElement('canvas'); src.width = w + 2; src.height = h + 2;
   const g = src.getContext('2d'); g.translate(1, 1); paint(g);
@@ -178,6 +188,43 @@ const LOW = ['..................RRR', '..............WWRRRRRRR', '..............
   'DPPPPPPPPPPPPTTPPEEPPPPPPP', '.DPPPPPPPPPPPTTPPPPPPPPPPP', '..DPPPPPPPPPPTTPPPPPP', '...DPPPLLLLLL..PPPPPPPP', '....DPPPPPP.P'];
 REX.duck = [fromMap([...LOW, '.....PP..PP', '.....DD...D', '..........DD']), fromMap([...LOW, '.....PP..PP', '.....D...DD', '.....DD'])];
 
+// Patch is drawn at three quarters of Rex's height and width
+const PATCH_HEAD = ['........VV', '.......VVVV', '......VVVVVV', '......WWWWWWW', '.....FFQQQQQ.H'];
+const PATCH_FACE = ['....FFFQQWEQQH', '....FFFQQEEQQQQ', '....FFFQQQQQQQQQ'], PATCH_OUCH = ['....FFFQEQEQQH', '....FFFQQEQQQQQ', '....FFFQEQEQQQQQ'];
+const PATCH_BODY = ['.....FFQQQQQQQQ', '......FQQQQQ', 'Q.....RRRRRR', 'QQ...QRRRRRQQ', 'QQQ.QQQQIIQ.Q', 'qQQQQQQQIII', '.qQQQQQQIII', '..qQQQQQII', '...qQQQQQ', '....QQ.QQ'];
+const PATCH_LOW = ['..............VVV', '...........VVVVVV', '...........WWWWWWW', 'Q.........FFQQQQQ.H', 'QQ.......FFFQWEQQH', 'QQQQQQQQRRFFQEEQQQQ', 'qQQQQQQQRRFFQQQQQQQQ', '.qQQQQQQRRFQQQQQQQQ', '..qQQIIIII', '....QQ..QQ'];
+const patch = (face, feet) => fromMap([...PATCH_HEAD, ...face, ...PATCH_BODY, feet]);
+const PATCH = {
+  jump: patch(PATCH_FACE, '....qq.qq'), run: [patch(PATCH_FACE, '....qq'), patch(PATCH_FACE, '.......qq')], hit: patch(PATCH_OUCH, '....qq.qq'),
+  duck: [fromMap([...PATCH_LOW, '....qq']), fromMap([...PATCH_LOW, '........qq'])],
+};
+// Roo has no duck art, because Roo cannot duck
+const ROO_HEAD = ['...........JJ.JJ', '...........JY.JY', '...........JY.JY', '...........JJUUUU', '..........UUUUUUU', '..........WWWWWWWW', '..........JJJJJJJJ'];
+const ROO_FACE = ['..........JJWEJJJJJ', '..........JJEEJJJJJE', '..........JJJJJJJJJJ'], ROO_OUCH = ['..........JEJEJJJJJ', '..........JJEJJJJJJE', '..........JEJEJJJJJJ'];
+const ROO_BODY = ['..........JJJJJJJJ', '...........GGGGGG', '..........GGGGGGG', '.........JJJGGYYJ', '.........JJJJYYYJJJ', '........JJJJJYYY..J', '........JJJJJYYYY', '.......JJJJJJYRRYY', '.......JJJJJJYYYYY', 'J......JJJJJJJYYY', 'JJ....JJJJJJJJYY', 'jJJJJJJJJJJJJJ', '.jjjJJ.JJJJJ'];
+const roo = (face, ...feet) => fromMap([...ROO_HEAD, ...face, ...ROO_BODY, ...feet]);
+const ROO = {
+  jump: roo(ROO_FACE, '........JJJ', '......jjjjjj'), run: [roo(ROO_FACE, '.......JJJ', '.......jjjjjjj'), roo(ROO_FACE, '.........JJJJ', '............jjj')], hit: roo(ROO_OUCH, '........JJJ', '.......jjjjjjj'),
+};
+const HOOT_HEAD = ['..........EEEEEEE', '.......EEEEEEEEEEEEE', '..........EEEEEEE..G', '.......M..MMMMMM..MG', '.......MMMMMMMMMMMMG'];
+const HOOT_FACE = ['.......MMWWWWMWWWWM', '.......MMWWEEMWWEEM', '.......MMWWEEGWWEEM', '.......MMWWWWGWWWWM'], HOOT_OUCH = ['.......MMEWWEMEWWEM', '.......MMWEEWMWEEWM', '.......MMWEEWGWEEWM', '.......MMEWWEGEWWEM'];
+const HOOT_BODY = ['.......MMMMMMGMMMMM', '........MMMMMMMMMM', '........VVVVVVVVVV', '.......VVVVVVVVVVV', '......MMMMMVVZZMMM', '......MmmMMVVZZZMM', '.....MmmmmMMZZmZZM', '.....MmmmmMZZZZZZM', '.....MmmmmMZmZZmZM', '....mMmmmmMZZZZZZM', '...mmMMmmmMZZmZZMM', '..mmm.MMmMMZZZZZM', '.mm....MMMMMMMMM', '.........MMMMMM', '..........G..G'];
+const HOOT_LOW = ['..............EEEEEEE', '...........EEEEEEEEEEEEE', '..............EEEEEEE..G', '...........MMMMMMMMMMMMG', '...........MMWWWWMWWWWM', '...mMMMMMMMMMWWEEMWWEEM', '..mMmmmmmmMMMWWEEGWWEEM', '.mmMmmmmmmmMMWWWWGWWWWM', 'mm.MMmmmmmMVVMMMMGMMMM', '....MMmmmMMVVVVVVVVV', '.....MMMMZZZVVVVVV', '......MMZZZZZZMM', '..........G..G'];
+const hoot = (face, feet) => fromMap([...HOOT_HEAD, ...face, ...HOOT_BODY, feet]);
+const HOOT = {
+  jump: hoot(HOOT_FACE, '..........GG.GG'), run: [hoot(HOOT_FACE, '..........GG'), hoot(HOOT_FACE, '.............GG')], hit: hoot(HOOT_OUCH, '..........GG.GG'),
+  duck: [fromMap([...HOOT_LOW, '..........GG']), fromMap([...HOOT_LOW, '.............GG'])],
+};
+/* ---------- Runners ----------
+   size: scales the hit box (draw the art to match)    speed: scales the pace    jump: scales the take-off speed
+   duck: whether they can duck    chances: second chances per run    seconds: time to answer each question */
+const RUNNERS = {
+  rex: { name: 'Rex', blurb: 'The steady all-rounder', art: REX, size: 1, speed: 1, jump: 1, duck: true, chances: 1, seconds: 10 },
+  patch: { name: 'Patch', blurb: 'Smaller, but 25% faster', art: PATCH, size: .75, speed: 1.25, jump: 1, duck: true, chances: 1, seconds: 10 },
+  roo: { name: 'Roo', blurb: 'Jumps higher, but can\'t duck', art: ROO, size: 1, speed: 1, jump: 1.2, duck: false, chances: 1, seconds: 10 },
+  hoot: { name: 'Hoot', blurb: '2 second chances, 5 seconds each', art: HOOT, size: 1, speed: 1, jump: 1, duck: true, chances: 2, seconds: 5 },
+};
+
 const treePaint = (g, dx = 0) => {
   box(g, '#6B3F1F', dx + 8, 26, 4, 4);
   [[8, 3, 4], [6, 6, 8], [7, 9, 6], [4, 12, 12], [6, 15, 8], [2, 18, 16], [4, 21, 12], [0, 23, 20]].forEach(([x, y, w], i) => box(g, i % 2 ? '#1F8A4C' : '#166B3A', dx + x, y, w, 3));
@@ -203,10 +250,10 @@ const LABEL = { ticket: ['4:55 PM!', 27, 11, 8], CRM: ['CRM', 12, 15.5, 8], INV:
 
 /* ---------- World ---------- */
 let W = 400, H = 180, G = 146, scale = 1;
-let state = 'ready', t = 0, clock = 0, speed = 0, score = 0, mult = 1, pies = 0, got = new Set(), chance = 'unused', milestone = 1000;
-let rex, things = [], bits = [], floats = [], obstacleIn = 0, lastKind = '', killer = '', safe = 0, countdown = 0, shake = 0, scroll = 0;
+let state = 'ready', t = 0, clock = 0, speed = 0, score = 0, mult = 1, pies = 0, got = new Set(), chances = [], milestone = 1000;
+let runner = RUNNERS.rex, rex, things = [], bits = [], floats = [], obstacleIn = 0, lastKind = '', killer = '', safe = 0, countdown = 0, shake = 0, scroll = 0;
 let holdJump = false, holdDuck = false, wantJump = 0, best = 0, overAt = 0, deck = [], quiz = null;
-try { best = Number(localStorage.getItem('odoo-rex-best')) || 0; } catch { /* storage blocked */ }
+try { best = Number(localStorage.getItem('odoo-rex-best')) || 0; const saved = localStorage.getItem('odoo-rex-runner'); if (Object.hasOwn(RUNNERS, saved)) runner = RUNNERS[saved]; } catch { /* storage blocked */ }
 const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), s: rand(.5, 1.4), d: rand(0, 6) }));
 const stars = Array.from({ length: 45 }, () => [Math.random(), Math.random() * .5, rand(0, 6)]);
 
@@ -223,20 +270,21 @@ function resize() {
 }
 
 function reset() {
-  t = score = pies = 0; mult = 1; got = new Set(); chance = 'unused'; milestone = 1000; killer = '';
+  t = score = pies = 0; mult = 1; got = new Set(); chances = []; milestone = 1000; killer = '';
   rex = { y: 0, v: 0, ground: true }; things = []; bits = []; floats = [];
   obstacleIn = 1.3; lastKind = ''; safe = 0; shake = 0; holdJump = holdDuck = false; wantJump = 0;
 }
-const ducking = () => holdDuck && rex.ground;
+const ducking = () => runner.duck && holdDuck && rex.ground;
 // Difficulty: starting speed, top speed, how quickly it builds, and the extra speed per mince pie
-const pace = () => Math.min(Math.max(W * .62, 165), Math.max(W * .34, 110) + t * W * .0022) + (mult - 1) * W * .012;
+const pace = () => (Math.min(Math.max(W * .62, 165), Math.max(W * .34, 110) + t * W * .0022) + (mult - 1) * W * .012) * runner.speed;
 
 function addObstacle() {
   const list = t < 12 ? ['tree', 'excel'] : ['tree', 'excel', 'ticket', 'deer', ...(t > 35 ? ['trees'] : [])];
   let kind = pick(list); if (kind === lastKind) kind = pick(list);
   lastKind = kind;
   const art = ART[kind], fly = kind === 'ticket' || kind === 'deer';
-  things.push({ kind, bad: true, fly, x: W + 10, y: fly ? 16 : -1, w: art.width, h: art.height });
+  // Flying things come in lower for a small runner, so they still have to duck
+  things.push({ kind, bad: true, fly, x: W + 10, y: fly ? 16 * runner.size : -1, w: art.width, h: art.height });
   const squeeze = Math.min(1, t / 80), gap = rand(1.5 - squeeze * .3, 2.5 - squeeze * .6);
   obstacleIn = gap;
   // Treats sit half way to the next obstacle, or above something you jump over
@@ -264,7 +312,7 @@ function step(dt) {
   t += dt; speed = pace(); scroll += speed * dt; score += speed * dt * .08 * mult; safe = Math.max(0, safe - dt); wantJump = Math.max(0, wantJump - dt);
   if (score >= milestone) { float(`${fmt(milestone)} points!`, W / 2, 62, '#fff'); milestone += 1000; sfx.mile(); }
 
-  if (wantJump && rex.ground) { rex.v = 325; rex.ground = false; wantJump = 0; sfx.jump(); }
+  if (wantJump && rex.ground) { rex.v = 325 * runner.jump; rex.ground = false; wantJump = 0; sfx.jump(); }
   if (!rex.ground) {
     rex.v -= (holdDuck ? 2600 : rex.v > 0 && !holdJump ? 930 : 850) * dt;
     rex.y += rex.v * dt;
@@ -272,7 +320,7 @@ function step(dt) {
   }
   obstacleIn -= dt; if (obstacleIn <= 0) addObstacle();
 
-  const me = ducking() ? { x: 34, w: 21, lo: 0, hi: 11 } : { x: 38, w: 13, lo: rex.y + 1, hi: rex.y + 22 };
+  const k = runner.size, me = ducking() ? { x: 31 + 3 * k, w: 21 * k, lo: 0, hi: 11 * k } : { x: 31 + 7 * k, w: 13 * k, lo: rex.y + 1, hi: rex.y + 22 * k };
   for (const o of things) {
     o.x -= speed * dt * (o.kind === 'deer' ? 1.08 : 1);
     const inset = o.bad ? 5 : -2;
@@ -370,8 +418,8 @@ function draw() {
     const l = LABEL[o.kind]; if (l) label(l[0], x + l[1], y + l[2] + 1, l[3], '#fff');
   }
   if (!(safe && Math.floor(clock * 10) % 2)) {
-    const f = Math.floor(clock * 11) % 2, crashed = state === 'question' || state === 'over';
-    const art = crashed ? REX.hit : ducking() ? REX.duck[f] : !rex.ground || state === 'ready' ? REX.jump : REX.run[f];
+    const f = Math.floor(clock * 11) % 2, crashed = state === 'question' || state === 'over', look = runner.art;
+    const art = crashed ? look.hit : ducking() ? look.duck[f] : !rex.ground || state === 'ready' ? look.jump : look.run[f];
     if (mult > 1 && state === 'run' && !calm) for (let i = 1; i < mult; i++) { ctx.globalAlpha = .8 - i * .15; box(ctx, ['#FF4D5E', '#FFCB3D', '#4CE0B3', '#5BC0FF'][i - 1], 27 - i * 8, G - rex.y - 6 - i * 3 % 9, 7, 2); }
     ctx.globalAlpha = 1;
     ctx.drawImage(art, 31, Math.round(G - rex.y - art.height + 1));
@@ -423,9 +471,18 @@ function wake() { try { audio ??= new (window.AudioContext || window.webkitAudio
 /* ---------- Flow ---------- */
 function show(id) { for (const v of ['startView', 'questionView', 'pauseView', 'overView']) $(v).hidden = v !== id; $('pads').classList.toggle('on', !id); }
 function start() { wake(); reset(); show(null); state = 'run'; noteAt = 0; document.activeElement?.blur(); }
+function choose(id) {
+  runner = RUNNERS[id]; try { localStorage.setItem('odoo-rex-runner', id); } catch { /* storage blocked */ }
+  $('startTitle').textContent = `Run, ${runner.name}! Christmas go-live is tonight`;
+  $('pauseText').textContent = `${runner.name} is waiting for you.`;
+  $('duckHelp').textContent = runner.duck ? 'Down arrow, or the Duck button on a phone.' : `${runner.name} can't duck, so jump over everything. In the air, the down arrow or Drop button lands you sooner.`;
+  $('duckPad').textContent = runner.duck ? 'Duck' : 'Drop';
+  $('crashHelp').textContent = `Answer one Odoo question in ${runner.seconds} seconds to keep running. ${runner.chances > 1 ? `Up to ${runner.chances} times` : 'Once'} per run.`;
+}
+function changeRunner() { reset(); state = 'ready'; hud(); show('startView'); $('runners').querySelector(':checked').focus(); }
 function crash(o) {
-  killer = NAMES[o.kind]; shake = .35; sfx.crash(); burst(52, G - rex.y - 12, ['#fff', '#E0303F', '#FFCB3D'], 24); holdJump = holdDuck = false; wantJump = 0;
-  if (chance === 'unused') ask(); else over();
+  killer = NAMES[o.kind]; shake = .35; sfx.crash(); burst(31 + 21 * runner.size, G - rex.y - 12 * runner.size, ['#fff', '#E0303F', '#FFCB3D'], 24); holdJump = holdDuck = false; wantJump = 0;
+  if (chances.length < runner.chances) ask(); else over();
 }
 function ask() {
   state = 'question';
@@ -438,8 +495,8 @@ function ask() {
   }
 
   const [q, ...answers] = deck.pop();
-  quiz = { right: answers[0], options: [...answers].sort(() => Math.random() - .5), opened: performance.now(), done: false, tick: QUESTION_SECONDS };
-  $('qIntro').textContent = `${killer} got you! Answer correctly to keep running.`;
+  quiz = { right: answers[0], options: [...answers].sort(() => Math.random() - .5), opened: performance.now(), done: false, tick: runner.seconds };
+  $('qIntro').textContent = `${killer} got you! Answer correctly in ${runner.seconds} seconds to keep running.${runner.chances > 1 ? ` Second chance ${chances.length + 1} of ${runner.chances}.` : ''}`;
   $('question').textContent = q; $('qResult').textContent = 'Press 1, 2 or 3, or tap an answer.';
   $('options').replaceChildren(...quiz.options.map((text, i) => {
     const b = document.createElement('button'), n = document.createElement('span');
@@ -454,8 +511,8 @@ function answer(i) {
   quiz.done = true;
   const ok = i !== null && quiz.options[i] === quiz.right;
   [...$('options').children].forEach((b, k) => { b.disabled = true; if (quiz.options[k] === quiz.right) b.className = 'right'; else if (k === i) b.className = 'wrong'; });
-  chance = ok ? 'passed' : 'failed';
-  $('qResult').textContent = ok ? 'Correct! Back on your feet, Rex.' : `${i === null ? 'Time is up.' : 'Not this time.'} The answer is ${quiz.right}.`;
+  chances.push(ok ? 'passed' : 'failed');
+  $('qResult').textContent = ok ? 'Correct! Back on your feet, ' + runner.name + '.' : `${i === null ? 'Time is up.' : 'Not this time.'} The answer is ${quiz.right}.`;
   ok ? sfx.right() : sfx.wrong();
   setTimeout(() => { if (ok) carryOn(true); else over(); }, ok ? 1000 : 2400);
 }
@@ -467,14 +524,14 @@ function over() {
   state = 'over'; overAt = performance.now();
   const record = Math.floor(score) > best;
   if (record) { best = Math.floor(score); try { localStorage.setItem('odoo-rex-best', best); } catch { /* storage blocked */ } }
-  $('overTitle').textContent = record ? 'New personal best!' : pick(['Rolled back to staging', 'Go-live postponed', 'Rex needs a hotfix']);
+  $('overTitle').textContent = record ? 'New personal best!' : pick(['Rolled back to staging', 'Go-live postponed', `${runner.name} needs a hotfix`]);
   $('finalScore').textContent = fmt(score);
   $('overText').textContent = `Defeated by: ${killer}. Mince pies eaten: ${pies}.`;
   $('copyBtn').textContent = 'Copy score for Teams'; $('shareText').hidden = true;
   hud(); show('overView');
 }
 function pause() { if (state !== 'run') return; state = 'paused'; show('pauseView'); $('resumeBtn').focus(); }
-function shareMessage() { return `🦖 Odoo Rex: North Pole Run | Score: ${fmt(score)} | Mince pies: ${pies} | Second chance: ${chance} | Defeated by: ${killer}`; }
+function shareMessage() { return `🦖 Odoo Rex: North Pole Run | Runner: ${runner.name} | Score: ${fmt(score)} | Mince pies: ${pies} | Second chance: ${chances.join(', ') || 'unused'} | Defeated by: ${killer}`; }
 $('copyBtn').onclick = async () => {
   const text = shareMessage(), area = $('shareText');
   area.value = text; area.hidden = false;
@@ -488,7 +545,7 @@ $('copyBtn').onclick = async () => {
 const jumpOn = () => { holdJump = true; wantJump = .12; };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const jump = e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW', duck = e.code === 'ArrowDown' || e.code === 'KeyS', onButton = e.target.closest?.('button, textarea');
+  const jump = e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW', duck = e.code === 'ArrowDown' || e.code === 'KeyS', onButton = e.target.closest?.('button, textarea') || (e.code === 'ArrowUp' && e.target.closest?.('#runners')); // arrows move between runners
   if (state === 'question') { const n = ['1', '2', '3'].indexOf(e.key); if (n >= 0) answer(n); return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'run') pause(); else if (state === 'paused') carryOn(); return; }
   if (state === 'run' || state === 'countdown') {
@@ -506,6 +563,7 @@ $('duckPad').addEventListener('pointerdown', e => { e.preventDefault(); holdDuck
 for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => { if (e.target.id === 'duckPad') holdDuck = false; else holdJump = false; });
 $('stage').addEventListener('contextmenu', e => { if (state === 'run') e.preventDefault(); });
 $('startBtn').onclick = $('againBtn').onclick = start;
+$('changeBtn').onclick = changeRunner;
 $('resumeBtn').onclick = () => { wake(); carryOn(); };
 $('pauseBtn').onclick = () => { if (state === 'paused') carryOn(); else pause(); };
 $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = soundOn ? 'Sound on' : 'Sound off'; $('soundBtn').setAttribute('aria-pressed', soundOn); $('soundBtn').blur(); };
@@ -522,8 +580,8 @@ function frame(now) {
     spare = 0;
     if (state === 'countdown' && (countdown -= dt) <= 0) state = 'run';
     if (state === 'question' && !quiz.done) {
-      const leftover = QUESTION_SECONDS - (now - quiz.opened) / 1000;
-      $('timer').firstElementChild.style.transform = `scaleX(${Math.max(0, leftover / QUESTION_SECONDS)})`;
+      const leftover = runner.seconds - (now - quiz.opened) / 1000;
+      $('timer').firstElementChild.style.transform = `scaleX(${Math.max(0, leftover / runner.seconds)})`;
       if (leftover < 5 && Math.ceil(leftover) < quiz.tick) { quiz.tick = Math.ceil(leftover); sfx.tick(); }
       if (leftover <= 0) answer(null);
     }
@@ -532,6 +590,14 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 MODULES.forEach(([name, colour]) => { const el = document.createElement('span'); el.textContent = name; el.style.setProperty('--c', colour); $('modules').append(el); });
+for (const [id, r] of Object.entries(RUNNERS)) {
+  const el = document.createElement('label'), input = document.createElement('input'), face = document.createElement('span'), text = document.createElement('span'), name = document.createElement('b');
+  const pic = document.createElement('canvas'), art = r.art.jump, g = pic.getContext('2d');
+  pic.width = art.width * 2; pic.height = art.height * 2; g.imageSmoothingEnabled = false; g.drawImage(art, 0, 0, pic.width, pic.height);
+  input.type = 'radio'; input.name = 'runner'; input.value = id; input.checked = r === runner; input.onchange = () => choose(id);
+  face.className = 'face'; face.append(pic); name.textContent = r.name; text.append(name, r.blurb); el.append(input, face, text); $('runners').append(el);
+}
+choose(Object.keys(RUNNERS).find(id => RUNNERS[id] === runner));
 reset(); resize(); hud(); requestAnimationFrame(frame);
 </script>
 </body>
